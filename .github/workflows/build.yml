@@ -1,0 +1,27 @@
+name: Build
+on: workflow_dispatch   # manual only: Actions > Build > Run workflow
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS-universal, os: macos-latest, args: '-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13' }
+          - { name: Windows-x64, os: windows-latest, args: '-A x64' }
+          - { name: Linux-x64, os: ubuntu-latest, args: '' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libfreetype6-dev libfontconfig1-dev xvfb
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.args }}
+      - name: Build
+        run: cmake --build build --config Release --parallel 3
+      - name: DSP tests
+        run: ctest --test-dir build -C Release -R DspTests --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XAHAX-SILENCE-${{ matrix.name }}
+          path: build/XahaxSilence_artefacts/Release

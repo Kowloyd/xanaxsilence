@@ -1,0 +1,17 @@
+# Test status
+
+Verified on Linux x86-64 (GCC 13), JUCE 8.0.4:
+- VST3 and Standalone compile; the VST3 loads, processes 10 s with random automation, restores state and opens its editor in JUCE's plugin host.
+- Mono/mono, mono/stereo, stereo/stereo at 44.1 to 192 kHz; block sizes 1 to 1031.
+- Spectral reconstruction error below -130 dB at the reported latency, for all five FFT sizes.
+- No heap allocation while processing, including structural switches.
+- Maximum feedback for 30 s, then 30 s without input: bounded and decaying, with protection off.
+- All 80 presets: finite, usable level, silent for silent input, mutually different by measurement.
+- Heaviest preset measured about 4 % of one core at 48 kHz on the build machine.
+
+Not verified yet:
+- macOS and Windows builds, AU, and the GitHub Actions workflow have not been run.
+- Logic Pro and REAPER, on any system; no host transport other than a simulated one.
+- The Standalone app was compiled without ALSA here, so its audio device handling is untested.
+- Presets were measured with a synthetic test signal, not judged by ear on real recordings.
+- Hour-long stress runs.
