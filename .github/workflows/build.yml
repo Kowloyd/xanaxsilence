@@ -1,27 +1,71 @@
 name: Build
-on: workflow_dispatch   # manual only: Actions > Build > Run workflow
+run-name: Build ${{ inputs.platform }}
+on:
+  workflow_dispatch:      # manual only: Actions > Build > Run workflow
+    inputs:
+      platform:
+        description: Platform
+        type: choice
+        options: [windows, macos, linux, all]
+        default: windows
+permissions:
+  contents: read
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: macOS-universal, os: macos-latest, args: '-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13' }
-          - { name: Windows-x64, os: windows-latest, args: '-A x64' }
-          - { name: Linux-x64, os: ubuntu-latest, args: '' }
-    runs-on: ${{ matrix.os }}
+  windows:
+    if: inputs.platform == 'windows' || inputs.platform == 'all'
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Linux packages
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libfreetype6-dev libfontconfig1-dev xvfb
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.args }}
-      - name: Build
-        run: cmake --build build --config Release --parallel 3
-      - name: DSP tests
-        run: ctest --test-dir build -C Release -R DspTests --output-on-failure
+        run: cmake -S . -B build -A x64
+      - name: Compile
+        run: cmake --build build --config Release --parallel 4
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure --timeout 900
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DArtefacts=$pwd\build\XahaxSilence_artefacts\Release" Installer\windows.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
-          name: XAHAX-SILENCE-${{ matrix.name }}
-          path: build/XahaxSilence_artefacts/Release
+          name: XAHAX-SILENCE-Windows-Installer
+          path: dist/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XAHAX-SILENCE-Windows-x64
+          path: |
+            build/XahaxSilence_artefacts/Release/VST3
+            build/XahaxSilence_artefacts/Release/Standalone
+          if-no-files-found: error
+  macos:
+    if: inputs.platform == 'macos' || inputs.platform == 'all'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+      - run: cmake --build build --config Release --parallel 3
+      - run: ctest --test-dir build -C Release --output-on-failure --timeout 900
+      - name: Package          # zip keeps the bundles' executable bits
+        run: ditto -c -k build/XahaxSilence_artefacts/Release XAHAX-SILENCE-macOS-universal.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XAHAX-SILENCE-macOS-universal
+          path: XAHAX-SILENCE-macOS-universal.zip
+  linux:
+    if: inputs.platform == 'linux' || inputs.platform == 'all'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libfreetype6-dev libfontconfig1-dev xvfb
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 4
+      - run: xvfb-run -a ctest --test-dir build --output-on-failure --timeout 900
+      - run: tar -czf XAHAX-SILENCE-Linux-x64.tar.gz -C build/XahaxSilence_artefacts/Release .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XAHAX-SILENCE-Linux-x64
+          path: XAHAX-SILENCE-Linux-x64.tar.gz

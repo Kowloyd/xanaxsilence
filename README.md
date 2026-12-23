@@ -20,15 +20,15 @@ Linux paketi: `libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-d
 Gotov plugin je u `build/XahaxSilence_artefacts/Release`. Sa `-DXAHAX_COPY_AFTER_BUILD=ON` se odmah instalira.
 Lokalni JUCE: `-DXAHAX_JUCE_PATH=/putanja/do/JUCE`.
 
-**Bez instaliranja alata:** na GitHubu otvorite Actions > Build > Run workflow. Gradnja se pokreće samo ručno, za sva tri
-sistema, a gotovi fajlovi se preuzimaju sa stranice tog pokretanja.
+**Bez instaliranja alata:** na GitHubu otvorite Actions > Build > Run workflow i izaberite sistem. Gradnja se pokreće samo
+ručno, a gotovi fajlovi (za Windows i instaler) se preuzimaju sa stranice tog pokretanja.
 
 Folderi za VST3:
 - macOS: `~/Library/Audio/Plug-Ins/VST3` (AU: `~/Library/Audio/Plug-Ins/Components`)
 - Windows: `C:\Program Files\Common Files\VST3`
 - Linux: `~/.vst3`
 
-macOS verzija nije potpisana. Za distribuciju drugima potrebni su Apple Developer potpis i notarizacija.
+Windows i macOS verzije nisu potpisane; Windows zato može prikazati SmartScreen upozorenje. Za distribuciju na macOS-u potrebni su Apple Developer potpis i notarizacija.
 
 ## Upotreba
 
@@ -38,11 +38,11 @@ macOS verzija nije potpisana. Za distribuciju drugima potrebni su Apple Develope
 - **Hold** kod Seed: isti seed daje isti rezultat. Bez njega svaki Random bira novi seed.
 - **Negative space**: uključen korak je *pauza*. Amount mora biti iznad nule. Desni klik na korak uključuje akcenat.
 - **On** isključen uklanja motor (i njegovu latenciju); **Bypass** propušta suv signal i zadržava latenciju.
-- Freeze uključen u tišini čeka dok ne stigne zvuk.
+- Freeze uključen u tišini čeka zvuk i hvata ga kad se razvije (najkasnije nakon 0,9 s).
 
 ## Testovi
 
-`ctest --test-dir build -C Release` pokreće DspTests (DSP), PluginTests (plugin sloj) i HostTest (gotov VST3 u hostu).
+`ctest --test-dir build -C Release` pokreće DspTests (DSP), StressTest (dug rad; `StressTest 60` je sat vremena po presetu), PluginTests (plugin sloj) i HostTest (gotov VST3 u hostu).
 Rezultati i ograničenja: `Documentation/TESTING.md`. Opis algoritama: `Documentation/DSP.md`.
 
 ## Licence

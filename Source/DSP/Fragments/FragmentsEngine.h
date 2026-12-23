@@ -44,8 +44,8 @@ public:
         // Coherent grains add linearly, scattered ones add in power; the gain follows that.
         const float coherent = std::max (1.f, 0.5f * overlap), loose = std::max (1.f, std::sqrt (0.6f * overlap));
         const float nTarget = 1.f / lerp (coherent, loose, clamp01 (p.scatter * 3.f + std::fabs (p.pitch) * 0.2f));
-        // The buffer only freezes once it holds at least half a second of sound.
-        const bool frozenNow = p.freeze && loud > (int64_t) (0.5 * sr);
+        // The buffer only freezes once it holds at least one second of sound.
+        const bool frozenNow = p.freeze && loud > (int64_t) (1.0 * sr);
         const float fall = LoopGovernor::fallFor (3.f + 22.f * p.feedback * p.feedback, sr);
         const float wStep = 1.f / (0.01f * (float) sr);
 

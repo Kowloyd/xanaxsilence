@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
+# Windows: link the C++ runtime statically, so users need no Visual C++ redistributable.
+cmake_policy(SET CMP0091 NEW)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 project(XahaxSilence VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -92,6 +95,12 @@ if(XAHAX_BUILD_TESTS)
     target_compile_options(DspTests PRIVATE -O3)
   endif()
   add_test(NAME DspTests COMMAND DspTests)
+
+  add_executable(StressTest Tests/StressTest.cpp)
+  if(NOT MSVC)
+    target_compile_options(StressTest PRIVATE -O3)
+  endif()
+  add_test(NAME StressTest COMMAND StressTest 2)
 
   juce_add_console_app(PluginTests PRODUCT_NAME "PluginTests")
   target_sources(PluginTests PRIVATE Tests/PluginTests.cpp)

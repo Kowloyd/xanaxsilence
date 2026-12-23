@@ -43,7 +43,7 @@ public:
         frames = std::max (2, (int) (hist[0].size() / (size_t) bins));
         reset();
     }
-    void rearm() noexcept { captured = false; loudFrames = 0; }     // take a fresh capture although Freeze stays on
+    void rearm() noexcept { captured = false; loudFrames = 0; topEnergy = 0; }     // take a fresh capture although Freeze stays on
     int latency() const noexcept { return N; }
 
     void reset() noexcept
@@ -55,7 +55,7 @@ public:
             std::fill (smear[c].begin(), smear[c].end(), 0.f); std::fill (frozen[c].begin(), frozen[c].end(), 0.f);
             std::fill (gain[c].begin(), gain[c].end(), 1.f);
         }
-        pos = count = 0; frame = 0; freezeMix = 0; captured = false; loudFrames = 0; shiftPhase = 0; rng.seed (99);
+        pos = count = 0; frame = 0; freezeMix = 0; captured = false; loudFrames = 0; topEnergy = 0; shiftPhase = 0; rng.seed (99);
     }
 
     void process (float* L, float* R, int n, const SpectralParams& p, uint32_t seed) noexcept
@@ -154,8 +154,11 @@ private:
         // Freeze. If it is switched on over silence it stays armed until there is something to capture.
         const bool loud = energy > 1.0e-5f * (float) N * (float) N * 0.01f;
         loudFrames = loud ? loudFrames + 1 : 0;
+        topEnergy = loud ? std::max (topEnergy, energy) : 0.f;
+        // After silence, wait for the note to bloom: capture once it starts to fall, or after 0.9 s.
+        const bool settled = loudFrames >= 6 && ((float) loudFrames * hopSec > 0.9f || energy < 0.5f * topEnergy);
         if (! p.freeze) captured = false;
-        else if (! captured && loudFrames >= 6)
+        else if (! captured && settled)
         {
             captured = true;
             for (int c = 0; c < 2; ++c) for (int k = 0; k < bins; ++k)
@@ -227,7 +230,7 @@ private:
     }
 
     double sr = 48000, shiftPhase = 0; int choice = 2, N = 2048, hop = 512, bins = 1025, frames = 2, pos = 0, count = 0, loudFrames = 0;
-    int64_t frame = 0; float freezeMix = 0; bool captured = false; Rng rng;
+    int64_t frame = 0; float freezeMix = 0, topEnergy = 0; bool captured = false; Rng rng;
     Fft fft[5]; std::vector<float> win[5], in[2], out[2], smear[2], frozen[2], gain[2], mag[2], prefix, tmp;
     std::vector<C> z, hist[2], x[2], y[2], prev[2], phase[2], inc[2];
     std::array<C, 1024> unit {};
