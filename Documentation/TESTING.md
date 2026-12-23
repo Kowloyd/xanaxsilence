@@ -11,8 +11,12 @@ Verified on Linux x86-64 (GCC 13), JUCE 8.0.4:
 - Preset loudness levelled on three synthetic musical sources: 74 of 80 within -6 to +2 dB of the input, the rest deliberately sparse.
 - Heaviest preset measured about 4 % of one core at 48 kHz on the build machine.
 
+Verified on Windows x64 (GitHub Actions, MSVC): VST3 and Standalone compile; all four test programs pass, including loading
+the finished VST3 in JUCE's plugin host.
+
 Not verified yet:
-- macOS and Windows builds, AU, and the GitHub Actions workflow have not been run.
+- macOS builds, and therefore AU.
+- The Windows installer has been built but not yet run on a user's PC.
 - Logic Pro and REAPER, on any system; no host transport other than a simulated one.
 - The Standalone app was compiled without ALSA here, so its audio device handling is untested.
 - Presets were measured with a synthetic test signal, not judged by ear on real recordings.
